@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="基于 Web Serial API 的网页版串口调试助手">
+  <title>网页串口助手</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./config.js?v=20260623-pages"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">UART</span>
+        <div>
+          <h1 id="appTitle">网页串口助手</h1>
+          <p id="siteInfo">https://your-domain.example/</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <a id="siteLink" class="icon-button text-button" href="#" target="_blank" rel="noreferrer" title="打开配置的网址">
+          <span aria-hidden="true">↗</span>
+          <span>打开网址</span>
+        </a>
+        <button id="themeToggleButton" class="icon-button" type="button" title="切换主题" aria-label="切换主题">◐</button>
+      </div>
+    </header>
+
+    <div id="browserNotice" class="browser-notice" role="status">
+      请使用 Chrome 或 Edge 桌面浏览器，并通过 HTTPS 页面连接本机串口。
+    </div>
+
+    <main class="workspace">
+      <aside class="side-panel">
+        <section class="panel-section">
+          <div class="section-title">
+            <h2>连接</h2>
+            <span id="connectionState" class="status-dot">未连接</span>
+          </div>
+          <div class="form-grid">
+            <label>
+              <span>波特率</span>
+              <select id="baudRateSelect">
+                <option>9600</option>
+                <option>19200</option>
+                <option>38400</option>
+                <option>57600</option>
+                <option selected>115200</option>
+                <option>230400</option>
+                <option>460800</option>
+                <option>921600</option>
+              </select>
+            </label>
+            <label>
+              <span>数据位</span>
+              <select id="dataBitsSelect">
+                <option>7</option>
+                <option selected>8</option>
+              </select>
+            </label>
+            <label>
+              <span>校验位</span>
+              <select id="paritySelect">
+                <option value="none" selected>None</option>
+                <option value="even">Even</option>
+                <option value="odd">Odd</option>
+              </select>
+            </label>
+            <label>
+              <span>停止位</span>
+              <select id="stopBitsSelect">
+                <option selected>1</option>
+                <option>2</option>
+              </select>
+            </label>
+            <label class="wide">
+              <span>流控</span>
+              <select id="flowControlSelect">
+                <option value="none" selected>None</option>
+                <option value="hardware">Hardware</option>
+              </select>
+            </label>
+          </div>
+          <div class="button-row">
+            <button id="connectButton" class="primary-button" type="button">连接串口</button>
+            <button id="disconnectButton" type="button" disabled>断开</button>
+          </div>
+        </section>
+
+        <section class="panel-section">
+          <div class="section-title">
+            <h2>接收设置</h2>
+          </div>
+          <label class="switch-row">
+            <input id="receiveHexCheckbox" type="checkbox">
+            <span>HEX 显示</span>
+          </label>
+          <label class="switch-row">
+            <input id="timestampCheckbox" type="checkbox" checked>
+            <span>显示时间戳</span>
+          </label>
+          <label class="switch-row">
+            <input id="autoScrollCheckbox" type="checkbox" checked>
+            <span>自动滚动</span>
+          </label>
+          <div class="button-row compact">
+            <button id="clearReceiveButton" type="button">清空接收</button>
+            <button id="downloadLogButton" type="button">下载日志</button>
+          </div>
+        </section>
+
+        <section class="panel-section">
+          <div class="section-title">
+            <h2>快捷发送</h2>
+            <button id="addPresetButton" class="icon-button small" type="button" title="添加快捷发送" aria-label="添加快捷发送">+</button>
+          </div>
+          <div id="presetList" class="preset-list"></div>
+        </section>
+      </aside>
+
+      <section class="terminal-area">
+        <div class="terminal-toolbar">
+          <div>
+            <strong>接收区</strong>
+            <span id="byteCounter">RX 0 B / TX 0 B</span>
+          </div>
+          <div class="toolbar-group">
+            <button id="copyReceiveButton" class="icon-button" type="button" title="复制接收内容" aria-label="复制接收内容">⧉</button>
+          </div>
+        </div>
+        <div id="receiveOutput" class="terminal-output" aria-live="polite"></div>
+        <div class="send-panel">
+          <div class="send-toolbar">
+            <label class="switch-row inline">
+              <input id="sendHexCheckbox" type="checkbox">
+              <span>HEX 发送</span>
+            </label>
+            <label class="switch-row inline">
+              <input id="appendNewlineCheckbox" type="checkbox">
+              <span>追加 CRLF</span>
+            </label>
+            <label class="repeat-control">
+              <input id="repeatSendCheckbox" type="checkbox">
+              <span>定时发送</span>
+              <input id="repeatIntervalInput" type="number" min="20" step="10" value="1000" aria-label="定时发送间隔">
+              <span>ms</span>
+            </label>
+          </div>
+          <div class="send-row">
+            <textarea id="sendInput" rows="4" spellcheck="false"></textarea>
+            <button id="sendButton" class="send-button" type="button" disabled>发送</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <template id="presetTemplate">
+    <div class="preset-item">
+      <input class="preset-name" aria-label="快捷发送名称">
+      <input class="preset-value" aria-label="快捷发送内容">
+      <button class="preset-send icon-button" type="button" title="发送">▶</button>
+      <button class="preset-delete icon-button" type="button" title="删除">×</button>
+    </div>
+  </template>
+
+  <script src="./app.js?v=20260623-pages"></script>
+</body>
+</html>
